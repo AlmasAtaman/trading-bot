@@ -25,10 +25,10 @@ import {
   StatCard,
   StatusPill,
 } from "@/components/ui/primitives";
-import { formatCurrency, formatNumber, formatPct, formatTimestamp, pnlTone } from "@/lib/utils";
+import { formatCurrency, formatNumber, formatPct, formatTimestamp, pnlTone, humanize } from "@/lib/utils";
 import type { EquityPoint, FillRecord, PortfolioSnapshot, StrategyRecord } from "@/types/api";
 
-const SLICE_COLORS = ["#3B82F6", "#10B981", "#8B5CF6", "#F59E0B", "#06B6D4", "#64748B"];
+const SLICE_COLORS = ["#1A1A1A", "#525252", "#7A7A7A", "#A3A3A3", "#D4D4D4", "#BDBDBD"];
 
 export function DashboardPage() {
   const { activeAccountId } = useAccount();
@@ -81,17 +81,17 @@ export function DashboardPage() {
   const fills = fillsQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{p.account_name}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{p.data_notice}</p>
+          <h1>{p.account_name}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Your paper account at a glance.</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge tone={p.ledger_balanced ? "gain" : "loss"}>
-            {p.ledger_balanced ? "LEDGER BALANCED" : "LEDGER IMBALANCE"}
+            {p.ledger_balanced ? "Ledger balanced" : "Ledger out of balance"}
           </Badge>
-          <Badge tone="neutral">{p.open_orders_count} OPEN ORDERS</Badge>
+          <Badge tone="neutral">{p.open_orders_count} open {p.open_orders_count === 1 ? "order" : "orders"}</Badge>
         </div>
       </div>
 
@@ -132,8 +132,7 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Portfolio Equity Curve (90d)</CardTitle>
-            <span className="text-[11px] font-mono text-muted-foreground">Historical Simulation</span>
+            <CardTitle>Account value, last 90 days</CardTitle>
           </CardHeader>
           <CardBody>
             <div className="h-72">
@@ -141,23 +140,23 @@ export function DashboardPage() {
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="eqFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#3B82F6" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="#1A1A1A" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#1A1A1A" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" />
-                  <XAxis dataKey="date" tick={{ fill: "#94A3B8", fontSize: 11 }} tickLine={false} minTickGap={24} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#EDEDED" />
+                  <XAxis dataKey="date" tick={{ fill: "#737373", fontSize: 11 }} tickLine={false} minTickGap={24} />
                   <YAxis
-                    tick={{ fill: "#94A3B8", fontSize: 11 }}
+                    tick={{ fill: "#737373", fontSize: 11 }}
                     tickLine={false}
                     domain={["auto", "auto"]}
                     tickFormatter={(v) => `$${Math.round(v / 1000)}k`}
                   />
                   <Tooltip
-                    contentStyle={{ backgroundColor: "#0F172A", border: "1px solid #334155", borderRadius: 6, fontSize: 12 }}
+                    contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid #E5E5E5", borderRadius: 6, fontSize: 12 }}
                     formatter={(v: number) => [formatCurrency(v), "Equity"]}
                   />
-                  <Area type="monotone" dataKey="equity" stroke="#3B82F6" strokeWidth={2} fill="url(#eqFill)" />
+                  <Area isAnimationActive={false} type="monotone" dataKey="equity" stroke="#1A1A1A" strokeWidth={2} fill="url(#eqFill)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -176,13 +175,13 @@ export function DashboardPage() {
                 <div className="h-44">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={48} outerRadius={72} paddingAngle={2}>
+                      <Pie isAnimationActive={false} data={pieData} dataKey="value" nameKey="name" innerRadius={48} outerRadius={72} paddingAngle={2}>
                         {pieData.map((entry, idx) => (
                           <Cell key={entry.name} fill={SLICE_COLORS[idx % SLICE_COLORS.length]} />
                         ))}
                       </Pie>
                       <Tooltip
-                        contentStyle={{ backgroundColor: "#0F172A", border: "1px solid #334155", borderRadius: 6, fontSize: 12 }}
+                        contentStyle={{ backgroundColor: "#FFFFFF", border: "1px solid #E5E5E5", borderRadius: 6, fontSize: 12 }}
                         formatter={(v: number) => formatCurrency(v)}
                       />
                     </PieChart>
@@ -196,9 +195,9 @@ export function DashboardPage() {
                           className="h-2.5 w-2.5 rounded-sm"
                           style={{ backgroundColor: SLICE_COLORS[idx % SLICE_COLORS.length] }}
                         />
-                        <span className="font-mono font-medium">{s.name}</span>
+                        <span className="font-medium">{s.name}</span>
                       </span>
-                      <span className="font-mono tabular-nums text-muted-foreground">
+                      <span className="tabular-nums text-muted-foreground">
                         {formatCurrency(s.value, 0)} ({s.pct}%)
                       </span>
                     </div>
@@ -215,7 +214,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>Recent Executions</CardTitle>
-            <Link to="/fills" className="text-xs text-blue-400 hover:underline">
+            <Link to="/fills" className="text-xs text-foreground underline-offset-4 hover:underline">
               View all
             </Link>
           </CardHeader>
@@ -224,23 +223,23 @@ export function DashboardPage() {
               <EmptyState title="No executions yet" description="Submit an order or evaluate an active strategy." />
             ) : (
               <table className="w-full text-xs">
-                <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+                <thead className="border-b border-border text-muted-foreground text-xs">
                   <tr>
-                    <th className="px-4 py-2.5 text-left">Symbol</th>
-                    <th className="px-4 py-2.5 text-left">Side</th>
-                    <th className="px-4 py-2.5 text-right">Qty</th>
-                    <th className="px-4 py-2.5 text-right">Exec Price</th>
-                    <th className="px-4 py-2.5 text-right">Executed</th>
+                    <th className="px-4 py-3 text-left">Symbol</th>
+                    <th className="px-4 py-3 text-left">Side</th>
+                    <th className="px-4 py-3 text-right">Qty</th>
+                    <th className="px-4 py-3 text-right">Exec Price</th>
+                    <th className="px-4 py-3 text-right">Executed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+                <tbody className="divide-y divide-border/60 tabular-nums">
                   {fills.map((f) => (
                     <tr key={f.id} className="hover:bg-secondary/30">
-                      <td className="px-4 py-2.5 font-semibold text-foreground">{f.symbol}</td>
-                      <td className="px-4 py-2.5"><StatusPill status={f.side} /></td>
-                      <td className="px-4 py-2.5 text-right">{formatNumber(f.quantity, 2)}</td>
-                      <td className="px-4 py-2.5 text-right">{formatCurrency(f.execution_price)}</td>
-                      <td className="px-4 py-2.5 text-right text-muted-foreground font-sans">{formatTimestamp(f.executed_at).slice(0, 16)}</td>
+                      <td className="px-4 py-3 font-semibold text-foreground">{f.symbol}</td>
+                      <td className="px-4 py-3"><StatusPill status={f.side} /></td>
+                      <td className="px-4 py-3 text-right">{formatNumber(f.quantity, 2)}</td>
+                      <td className="px-4 py-3 text-right">{formatCurrency(f.execution_price)}</td>
+                      <td className="px-4 py-3 text-right text-muted-foreground font-sans">{formatTimestamp(f.executed_at).slice(0, 16)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -252,7 +251,7 @@ export function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>Configured Strategies</CardTitle>
-            <Link to="/strategies" className="text-xs text-blue-400 hover:underline">
+            <Link to="/strategies" className="text-xs text-foreground underline-offset-4 hover:underline">
               Manage
             </Link>
           </CardHeader>
@@ -261,21 +260,21 @@ export function DashboardPage() {
               <EmptyState title="No strategies configured" description="Create a Moving Average Crossover or RSI strategy." />
             ) : (
               <table className="w-full text-xs">
-                <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+                <thead className="border-b border-border text-muted-foreground text-xs">
                   <tr>
-                    <th className="px-4 py-2.5 text-left">Name</th>
-                    <th className="px-4 py-2.5 text-left">Symbol</th>
-                    <th className="px-4 py-2.5 text-left">Type</th>
-                    <th className="px-4 py-2.5 text-right">Status</th>
+                    <th className="px-4 py-3 text-left">Name</th>
+                    <th className="px-4 py-3 text-left">Symbol</th>
+                    <th className="px-4 py-3 text-left">Type</th>
+                    <th className="px-4 py-3 text-right">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
                   {strategies.map((s) => (
                     <tr key={s.id} className="hover:bg-secondary/30">
-                      <td className="px-4 py-2.5 font-medium text-foreground">{s.name}</td>
-                      <td className="px-4 py-2.5 font-mono">{s.symbol}</td>
-                      <td className="px-4 py-2.5 text-muted-foreground">{s.strategy_type.replaceAll("_", " ")}</td>
-                      <td className="px-4 py-2.5 text-right"><StatusPill status={s.status} /></td>
+                      <td className="px-4 py-3 font-medium text-foreground">{s.name}</td>
+                      <td className="px-4 py-3">{s.symbol}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{humanize(s.strategy_type)}</td>
+                      <td className="px-4 py-3 text-right"><StatusPill status={s.status} /></td>
                     </tr>
                   ))}
                 </tbody>

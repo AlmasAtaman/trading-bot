@@ -57,3 +57,9 @@ export function generateIdempotencyKey(prefix = "ord"): string {
   }
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+/** "partially_filled" -> "Partially filled"; upper-case codes such as BUY become "Buy". */
+export function humanize(value: string): string {
+  const words = value.replace(/[_.]/g, " ").toLowerCase();
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace(/\bpnl\b/i, "P&L").replace(/\brsi\b/i, "RSI");
+}

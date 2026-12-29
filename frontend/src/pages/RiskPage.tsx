@@ -16,7 +16,7 @@ import {
   Label,
   ToggleSwitch,
 } from "@/components/ui/primitives";
-import { formatTimestamp } from "@/lib/utils";
+import { formatTimestamp, humanize } from "@/lib/utils";
 import type { AuditEventRecord, RiskSettingsRecord } from "@/types/api";
 
 export function RiskPage() {
@@ -113,12 +113,10 @@ export function RiskPage() {
   const events = auditQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Risk Management</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Enforced server-side inside PostgreSQL row-locked transactions to prevent concurrent limit bypasses.
-        </p>
+        <h1>Risk Management</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Set your limits, or stop all trading at once.</p>
       </div>
 
       {feedback && <AlertBox tone={feedback.tone}>{feedback.text}</AlertBox>}
@@ -211,11 +209,11 @@ export function RiskPage() {
         </Card>
 
         {/* Emergency Kill Switch */}
-        <Card className={risk?.kill_switch_active ? "border-rose-500/60 bg-rose-950/20" : ""}>
+        <Card className={risk?.kill_switch_active ? "border-rose-200 bg-rose-50" : ""}>
           <CardHeader>
             <CardTitle>Emergency Kill Switch</CardTitle>
             <Badge tone={risk?.kill_switch_active ? "loss" : "gain"}>
-              {risk?.kill_switch_active ? "ACTIVE" : "STANDBY"}
+              {risk?.kill_switch_active ? "On" : "Off"}
             </Badge>
           </CardHeader>
           <CardBody className="space-y-4">
@@ -271,25 +269,25 @@ export function RiskPage() {
             <EmptyState title="No risk events recorded" description="Risk rejections and kill switch toggles appear here." />
           ) : (
             <table className="w-full text-xs">
-              <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+              <thead className="border-b border-border text-muted-foreground text-xs">
                 <tr>
-                  <th className="px-4 py-2.5 text-left">Event</th>
-                  <th className="px-4 py-2.5 text-left">Severity</th>
-                  <th className="px-4 py-2.5 text-left">Message</th>
-                  <th className="px-4 py-2.5 text-right">Timestamp</th>
+                  <th className="px-4 py-3 text-left">Event</th>
+                  <th className="px-4 py-3 text-left">Severity</th>
+                  <th className="px-4 py-3 text-left">Message</th>
+                  <th className="px-4 py-3 text-right">Timestamp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {events.map((ev) => (
                   <tr key={ev.id}>
-                    <td className="px-4 py-2.5 font-mono text-[11px]">{ev.event_type}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-3 text-xs">{humanize(ev.event_type)}</td>
+                    <td className="px-4 py-3">
                       <Badge tone={ev.severity === "critical" ? "loss" : ev.severity === "warning" ? "warn" : "info"}>
-                        {ev.severity.toUpperCase()}
+                        {humanize(ev.severity)}
                       </Badge>
                     </td>
-                    <td className="px-4 py-2.5 text-muted-foreground">{ev.message}</td>
-                    <td className="px-4 py-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
+                    <td className="px-4 py-3 text-muted-foreground">{ev.message}</td>
+                    <td className="px-4 py-3 text-right text-muted-foreground whitespace-nowrap">
                       {formatTimestamp(ev.created_at).slice(0, 19)}
                     </td>
                   </tr>

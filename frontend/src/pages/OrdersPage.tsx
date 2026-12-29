@@ -16,7 +16,7 @@ import {
   Select,
   StatusPill,
 } from "@/components/ui/primitives";
-import { formatCurrency, formatNumber, formatTimestamp, generateIdempotencyKey, shortUuid } from "@/lib/utils";
+import { formatCurrency, formatNumber, formatTimestamp, generateIdempotencyKey, shortUuid, humanize } from "@/lib/utils";
 import type { MarketSymbolInfo, OrderRecord } from "@/types/api";
 
 export function OrdersPage() {
@@ -77,9 +77,9 @@ export function OrdersPage() {
       ),
     onSuccess: (res) => {
       if (res.idempotent_replay) {
-        setFeedback({ tone: "info", text: `Idempotent replay: returned existing order #${res.data.id} (${res.data.status}). No duplicate created.` });
+        setFeedback({ tone: "info", text: `Already placed: this is your existing order #${res.data.id} (${res.data.status}). No duplicate created.` });
       } else {
-        setFeedback({ tone: "gain", text: `Order #${res.data.id} ${res.data.status.toUpperCase()} (${res.data.side} ${res.data.quantity} ${res.data.symbol}).` });
+        setFeedback({ tone: "gain", text: `Order #${res.data.id} ${humanize(res.data.status).toLowerCase()} (${res.data.side} ${res.data.quantity} ${res.data.symbol}).` });
       }
       invalidateTrading();
     },
@@ -130,17 +130,15 @@ export function OrdersPage() {
   const orders = ordersQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Orders &amp; Execution Ticket</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Every order requires an Idempotency-Key and passes server-side risk checks inside a row-locked transaction.
-        </p>
+        <h1>Orders &amp; Execution Ticket</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Buy or sell with simulated money. Your risk limits are checked first.</p>
       </div>
 
       {feedback && <AlertBox tone={feedback.tone}>{feedback.text}</AlertBox>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
         {/* Order Ticket */}
         <Card>
           <CardHeader>
@@ -171,7 +169,7 @@ export function OrdersPage() {
                   {symbols.length > 0 ? (
                     symbols.map((s) => (
                       <option key={s.symbol} value={s.symbol}>
-                        {s.symbol} — {formatCurrency(s.latest_close)} (hist)
+                        {s.symbol} — {formatCurrency(s.latest_close)}
                       </option>
                     ))
                   ) : (
@@ -190,8 +188,8 @@ export function OrdersPage() {
                     value={orderType}
                     onChange={(e) => setOrderType(e.target.value as "MARKET" | "LIMIT")}
                   >
-                    <option value="MARKET">MARKET</option>
-                    <option value="LIMIT">LIMIT</option>
+                    <option value="MARKET">Market</option>
+                    <option value="LIMIT">Limit</option>
                   </Select>
                 </div>
                 <div>
@@ -225,11 +223,11 @@ export function OrdersPage() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <Label htmlFor="idem-key" className="mb-0">Idempotency-Key</Label>
+                  <Label htmlFor="idem-key" className="mb-0">Order key</Label>
                   <button
                     type="button"
                     onClick={() => setIdempotencyKey(generateIdempotencyKey("ord"))}
-                    className="inline-flex items-center gap-1 text-[11px] text-blue-400 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs text-foreground underline-offset-4 hover:underline"
                   >
                     <RefreshCw className="h-3 w-3" /> Regenerate
                   </button>
@@ -241,8 +239,8 @@ export function OrdersPage() {
                   onChange={(e) => setIdempotencyKey(e.target.value)}
                   required
                 />
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  Submit twice with the same key to verify idempotent replay.
+                <p className="text-xs text-muted-foreground mt-1">
+                  Sending the same key twice will not place a second order.
                 </p>
               </div>
 
@@ -254,7 +252,7 @@ export function OrdersPage() {
                     onChange={(e) => setExecuteNow(e.target.checked)}
                     className="rounded border-border"
                   />
-                  Execute fill immediately (otherwise queued via Sidekiq)
+                  Fill right away (otherwise it is queued)
                 </label>
               )}
 
@@ -275,49 +273,49 @@ export function OrdersPage() {
               <EmptyState title="No orders yet" description="Use the ticket on the left to submit your first simulated order." />
             ) : (
               <table className="w-full text-xs">
-                <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+                <thead className="border-b border-border text-muted-foreground text-xs">
                   <tr>
-                    <th className="px-3 py-2.5 text-left">ID</th>
-                    <th className="px-3 py-2.5 text-left">Symbol</th>
-                    <th className="px-3 py-2.5 text-left">Side / Type</th>
-                    <th className="px-3 py-2.5 text-right">Qty (Filled)</th>
-                    <th className="px-3 py-2.5 text-left">Status</th>
-                    <th className="px-3 py-2.5 text-left">Idempotency</th>
-                    <th className="px-3 py-2.5 text-right">Created</th>
-                    <th className="px-3 py-2.5 text-right">Actions</th>
+                    <th className="px-2 py-3 text-left">ID</th>
+                    <th className="px-2 py-3 text-left">Symbol</th>
+                    <th className="px-2 py-3 text-left">Side / Type</th>
+                    <th className="px-2 py-3 text-right">Qty (Filled)</th>
+                    <th className="px-2 py-3 text-left">Status</th>
+                    <th className="px-2 py-3 text-left">Order key</th>
+                    <th className="px-2 py-3 text-right">Created</th>
+                    <th className="px-2 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+                <tbody className="divide-y divide-border/60 tabular-nums">
                   {orders.map((o) => {
                     const isOpen = o.status === "pending" || o.status === "partially_filled";
                     return (
                       <tr key={o.id} className="hover:bg-secondary/30">
-                        <td className="px-3 py-2.5 text-muted-foreground">#{o.id}</td>
-                        <td className="px-3 py-2.5 font-semibold text-foreground">{o.symbol}</td>
-                        <td className="px-3 py-2.5">
-                          <span className={o.side === "BUY" ? "text-gain" : "text-loss"}>{o.side}</span>{" "}
-                          <span className="text-muted-foreground">{o.order_type}</span>
-                          {o.limit_price && <div className="text-[10px] text-muted-foreground">@{formatCurrency(o.limit_price)}</div>}
+                        <td className="px-2 py-3 text-muted-foreground">#{o.id}</td>
+                        <td className="px-2 py-3 font-semibold text-foreground">{o.symbol}</td>
+                        <td className="px-2 py-3">
+                          <span className={o.side === "BUY" ? "text-gain" : "text-loss"}>{humanize(o.side)}</span>{" "}
+                          <span className="text-muted-foreground">{o.order_type.toLowerCase()}</span>
+                          {o.limit_price && <div className="text-xs text-muted-foreground">@{formatCurrency(o.limit_price)}</div>}
                         </td>
-                        <td className="px-3 py-2.5 text-right">
+                        <td className="px-2 py-3 text-right">
                           {formatNumber(o.quantity, 2)}{" "}
                           <span className="text-muted-foreground">({formatNumber(o.filled_quantity, 2)})</span>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-2 py-3">
                           <StatusPill status={o.status} />
                           {o.rejection_reason && (
-                            <p className="font-sans text-[10px] text-rose-400 mt-0.5 max-w-[160px] truncate" title={o.rejection_reason}>
+                            <p className="font-sans text-xs text-loss mt-0.5 max-w-[110px] truncate" title={o.rejection_reason}>
                               {o.rejection_reason}
                             </p>
                           )}
                         </td>
-                        <td className="px-3 py-2.5 text-muted-foreground text-[10px]" title={o.idempotency_key}>
+                        <td className="px-2 py-3 text-muted-foreground text-xs whitespace-nowrap" title={o.idempotency_key}>
                           {shortUuid(o.idempotency_key)}
                         </td>
-                        <td className="px-3 py-2.5 text-right font-sans text-muted-foreground whitespace-nowrap">
+                        <td className="px-2 py-3 text-right font-sans text-muted-foreground whitespace-nowrap">
                           {formatTimestamp(o.created_at).slice(0, 16)}
                         </td>
-                        <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <td className="px-2 py-3 text-right whitespace-nowrap">
                           {isOpen && (
                             <div className="inline-flex gap-1.5">
                               <Button size="sm" variant="outline" onClick={() => executeMutation.mutate(o.id)}>

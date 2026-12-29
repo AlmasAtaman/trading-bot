@@ -126,17 +126,15 @@ export function StrategiesPage() {
   const signals = signalsQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Algorithmic Strategies</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Configure Moving Average Crossover or RSI strategies. Signals are deduplicated per bar and routed through risk controls.
-        </p>
+        <h1>Algorithmic Strategies</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Let a rule decide when to buy and sell for you.</p>
       </div>
 
       {feedback && <AlertBox tone={feedback.tone}>{feedback.text}</AlertBox>}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
         <Card>
           <CardHeader>
             <CardTitle>Create Strategy</CardTitle>
@@ -225,15 +223,15 @@ export function StrategiesPage() {
               <EmptyState title="No strategies yet" description="Create your first algorithmic strategy using the form." />
             ) : (
               <table className="w-full text-xs">
-                <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+                <thead className="border-b border-border text-muted-foreground text-xs">
                   <tr>
-                    <th className="px-4 py-2.5 text-left">Name / Config</th>
-                    <th className="px-4 py-2.5 text-left">Symbol</th>
-                    <th className="px-4 py-2.5 text-right">Signals / Orders</th>
-                    <th className="px-4 py-2.5 text-right">Realized P&amp;L</th>
-                    <th className="px-4 py-2.5 text-right">Win Rate</th>
-                    <th className="px-4 py-2.5 text-left">Enabled</th>
-                    <th className="px-4 py-2.5 text-right">Action</th>
+                    <th className="px-4 py-3 text-left">Name / Config</th>
+                    <th className="px-4 py-3 text-left">Symbol</th>
+                    <th className="px-4 py-3 text-right">Signals / Orders</th>
+                    <th className="px-4 py-3 text-right">Realized P&amp;L</th>
+                    <th className="px-4 py-3 text-right">Win Rate</th>
+                    <th className="px-4 py-3 text-left">Enabled</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/60">
@@ -241,23 +239,23 @@ export function StrategiesPage() {
                     <tr key={s.id} className="hover:bg-secondary/30">
                       <td className="px-4 py-3">
                         <p className="font-medium text-foreground">{s.name}</p>
-                        <p className="font-mono text-[10px] text-muted-foreground mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {describeConfig(s)}
                         </p>
                       </td>
-                      <td className="px-4 py-3 font-mono font-semibold">{s.symbol}</td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                      <td className="px-4 py-3 font-semibold">{s.symbol}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">
                         {s.signals_count} / {s.orders_count}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                      <td className="px-4 py-3 text-right tabular-nums">
                         <span className={pnlTone(s.performance?.realized_pnl ?? "0")}>
                           {formatCurrency(s.performance?.realized_pnl ?? "0")}
                         </span>
-                        <p className="text-[10px] text-muted-foreground whitespace-nowrap">
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">
                           Fees {formatCurrency(s.performance?.total_fees ?? "0")}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                      <td className="px-4 py-3 text-right tabular-nums">
                         {s.performance && s.performance.winning_trades + s.performance.losing_trades > 0
                           ? `${Number(s.performance.win_rate_pct).toFixed(0)}% (${s.performance.winning_trades}W / ${s.performance.losing_trades}L)`
                           : "—"}
@@ -300,30 +298,30 @@ export function StrategiesPage() {
             <EmptyState title="No signals emitted yet" description="Active strategies emit BUY/SELL signals when crossover or RSI conditions trigger." />
           ) : (
             <table className="w-full text-xs">
-              <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+              <thead className="border-b border-border text-muted-foreground text-xs">
                 <tr>
-                  <th className="px-4 py-2.5 text-left">Strategy</th>
-                  <th className="px-4 py-2.5 text-left">Symbol</th>
-                  <th className="px-4 py-2.5 text-left">Signal</th>
-                  <th className="px-4 py-2.5 text-right">Price</th>
-                  <th className="px-4 py-2.5 text-left">Status</th>
-                  <th className="px-4 py-2.5 text-right">Bar Timestamp</th>
+                  <th className="px-4 py-3 text-left">Strategy</th>
+                  <th className="px-4 py-3 text-left">Symbol</th>
+                  <th className="px-4 py-3 text-left">Signal</th>
+                  <th className="px-4 py-3 text-right">Price</th>
+                  <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-right">Bar Timestamp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
                 {signals.map((sig) => (
                   <tr key={sig.id}>
-                    <td className="px-4 py-2.5 font-medium">{sig.strategy_name}</td>
-                    <td className="px-4 py-2.5 font-mono">{sig.symbol}</td>
-                    <td className="px-4 py-2.5"><StatusPill status={sig.signal_type} /></td>
-                    <td className="px-4 py-2.5 text-right font-mono">{formatCurrency(sig.price)}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-3 font-medium">{sig.strategy_name}</td>
+                    <td className="px-4 py-3">{sig.symbol}</td>
+                    <td className="px-4 py-3"><StatusPill status={sig.signal_type} /></td>
+                    <td className="px-4 py-3 text-right">{formatCurrency(sig.price)}</td>
+                    <td className="px-4 py-3">
                       <StatusPill status={sig.status} />
                       {sig.rejection_reason && (
-                        <span className="ml-2 text-[10px] text-rose-400">{sig.rejection_reason}</span>
+                        <span className="ml-2 text-xs text-loss">{sig.rejection_reason}</span>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-muted-foreground">{formatTimestamp(sig.market_timestamp)}</td>
+                    <td className="px-4 py-3 text-right text-muted-foreground">{formatTimestamp(sig.market_timestamp)}</td>
                   </tr>
                 ))}
               </tbody>

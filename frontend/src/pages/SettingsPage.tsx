@@ -65,12 +65,10 @@ export function SettingsPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Settings &amp; Accounts</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Manage your profile and provision additional simulated paper-trading accounts.
-        </p>
+        <h1>Settings &amp; Accounts</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Your profile and paper trading accounts.</p>
       </div>
 
       {feedback && <AlertBox tone={feedback.tone}>{feedback.text}</AlertBox>}
@@ -153,25 +151,25 @@ export function SettingsPage() {
         </CardHeader>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+            <thead className="border-b border-border text-muted-foreground text-xs">
               <tr>
-                <th className="px-4 py-2.5 text-left">Name</th>
-                <th className="px-4 py-2.5 text-right">Initial Cash</th>
-                <th className="px-4 py-2.5 text-right">Current Cash</th>
-                <th className="px-4 py-2.5 text-right">Slippage / Fee (bps)</th>
-                <th className="px-4 py-2.5 text-right">Status</th>
+                <th className="px-4 py-3 text-left">Name</th>
+                <th className="px-4 py-3 text-right">Initial Cash</th>
+                <th className="px-4 py-3 text-right">Current Cash</th>
+                <th className="px-4 py-3 text-right">Slippage / Fee (bps)</th>
+                <th className="px-4 py-3 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+            <tbody className="divide-y divide-border/60 tabular-nums">
               {accounts.map((a) => (
                 <tr key={a.id}>
-                  <td className="px-4 py-2.5 font-sans font-medium text-foreground">{a.name}</td>
-                  <td className="px-4 py-2.5 text-right">{formatCurrency(a.initial_cash)}</td>
-                  <td className="px-4 py-2.5 text-right">{formatCurrency(a.cash_balance)}</td>
-                  <td className="px-4 py-2.5 text-right text-muted-foreground">
+                  <td className="px-4 py-3 font-sans font-medium text-foreground">{a.name}</td>
+                  <td className="px-4 py-3 text-right">{formatCurrency(a.initial_cash)}</td>
+                  <td className="px-4 py-3 text-right">{formatCurrency(a.cash_balance)}</td>
+                  <td className="px-4 py-3 text-right text-muted-foreground">
                     {a.default_slippage_bps} / {a.default_fee_bps}
                   </td>
-                  <td className="px-4 py-2.5 text-right"><StatusPill status={a.status} /></td>
+                  <td className="px-4 py-3 text-right"><StatusPill status={a.status} /></td>
                 </tr>
               ))}
             </tbody>

@@ -15,7 +15,7 @@ import {
   StatCard,
   StatusPill,
 } from "@/components/ui/primitives";
-import { formatCurrency, formatTimestamp } from "@/lib/utils";
+import { formatCurrency, formatTimestamp, humanize } from "@/lib/utils";
 import type { ReconciliationReportRecord } from "@/types/api";
 
 export function ReconciliationPage() {
@@ -48,13 +48,11 @@ export function ReconciliationPage() {
   const latest = reports.find((r) => r.id === selectedId) ?? reports[0] ?? null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Trade &amp; Ledger Reconciliation</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            7 independent integrity checks verifying ledger balance, accounting identity, cash projections, fills, and positions.
-          </p>
+          <h1>Trade &amp; Ledger Reconciliation</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Checks that your cash, holdings and ledger all agree.</p>
         </div>
         <Button onClick={() => runMutation.mutate()} disabled={runMutation.isPending || !activeAccountId}>
           <RefreshCw className={`h-4 w-4 ${runMutation.isPending ? "animate-spin" : ""}`} />
@@ -73,7 +71,7 @@ export function ReconciliationPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard
               label="Latest Status"
-              value={latest.status.toUpperCase()}
+              value={humanize(latest.status)}
               toneClass={latest.status === "passed" ? "text-gain" : "text-loss"}
               sub={`Report #${latest.id} · ${latest.triggered_by}`}
             />
@@ -91,15 +89,15 @@ export function ReconciliationPage() {
           </div>
 
           {latest.discrepancies.length > 0 && (
-            <Card className="border-rose-500/40">
+            <Card className="border-rose-200">
               <CardHeader>
                 <CardTitle>Detected Discrepancies</CardTitle>
-                <Badge tone="loss">{latest.severity.toUpperCase()}</Badge>
+                <Badge tone="loss">{humanize(latest.severity)}</Badge>
               </CardHeader>
               <CardBody className="space-y-2">
                 {latest.discrepancies.map((d, idx) => (
                   <AlertBox key={idx} tone="loss">
-                    <span className="font-mono font-semibold mr-2">[{d.check}]</span>
+                    <span className="font-semibold mr-2">{humanize(d.check)}:</span>
                     {d.message}
                   </AlertBox>
                 ))}
@@ -110,23 +108,23 @@ export function ReconciliationPage() {
           <Card>
             <CardHeader>
               <CardTitle>Verification Matrix (Report #{latest.id})</CardTitle>
-              <span className="text-xs font-mono text-muted-foreground">{formatTimestamp(latest.executed_at)}</span>
+              <span className="text-xs text-muted-foreground">{formatTimestamp(latest.executed_at)}</span>
             </CardHeader>
             <div className="divide-y divide-border/60">
               {latest.checks.map((c) => (
                 <div key={c.name} className="flex items-center justify-between px-5 py-3 text-xs">
                   <div className="flex items-center gap-3">
                     {c.passed ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-gain shrink-0" />
                     ) : (
-                      <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
+                      <XCircle className="h-4 w-4 text-loss shrink-0" />
                     )}
                     <div>
-                      <p className="font-mono font-semibold text-foreground">{c.name}</p>
+                      <p className="font-medium text-foreground">{humanize(c.name)}</p>
                       <p className="text-muted-foreground">{c.description}</p>
                     </div>
                   </div>
-                  <Badge tone={c.passed ? "gain" : "loss"}>{c.passed ? "PASS" : "FAIL"}</Badge>
+                  <Badge tone={c.passed ? "gain" : "loss"}>{c.passed ? "Passed" : "Failed"}</Badge>
                 </div>
               ))}
             </div>
@@ -138,29 +136,29 @@ export function ReconciliationPage() {
             </CardHeader>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+                <thead className="border-b border-border text-muted-foreground text-xs">
                   <tr>
-                    <th className="px-4 py-2.5 text-left">Report ID</th>
-                    <th className="px-4 py-2.5 text-left">Status</th>
-                    <th className="px-4 py-2.5 text-left">Trigger</th>
-                    <th className="px-4 py-2.5 text-right">Checks</th>
-                    <th className="px-4 py-2.5 text-right">Discrepancies</th>
-                    <th className="px-4 py-2.5 text-right">Executed</th>
+                    <th className="px-4 py-3 text-left">Report ID</th>
+                    <th className="px-4 py-3 text-left">Status</th>
+                    <th className="px-4 py-3 text-left">Trigger</th>
+                    <th className="px-4 py-3 text-right">Checks</th>
+                    <th className="px-4 py-3 text-right">Discrepancies</th>
+                    <th className="px-4 py-3 text-right">Executed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+                <tbody className="divide-y divide-border/60 tabular-nums">
                   {reports.map((r) => (
                     <tr
                       key={r.id}
                       onClick={() => setSelectedId(r.id)}
-                      className={`cursor-pointer hover:bg-secondary/40 ${r.id === latest.id ? "bg-blue-600/10" : ""}`}
+                      className={`cursor-pointer hover:bg-secondary/40 ${r.id === latest.id ? "bg-secondary" : ""}`}
                     >
-                      <td className="px-4 py-2.5 text-muted-foreground">#{r.id}</td>
-                      <td className="px-4 py-2.5"><StatusPill status={r.status} /></td>
-                      <td className="px-4 py-2.5 font-sans">{r.triggered_by}</td>
-                      <td className="px-4 py-2.5 text-right">{r.checks_performed}</td>
-                      <td className="px-4 py-2.5 text-right">{r.discrepancies_count}</td>
-                      <td className="px-4 py-2.5 text-right font-sans text-muted-foreground">{formatTimestamp(r.executed_at)}</td>
+                      <td className="px-4 py-3 text-muted-foreground">#{r.id}</td>
+                      <td className="px-4 py-3"><StatusPill status={r.status} /></td>
+                      <td className="px-4 py-3 font-sans">{r.triggered_by}</td>
+                      <td className="px-4 py-3 text-right">{r.checks_performed}</td>
+                      <td className="px-4 py-3 text-right">{r.discrepancies_count}</td>
+                      <td className="px-4 py-3 text-right font-sans text-muted-foreground">{formatTimestamp(r.executed_at)}</td>
                     </tr>
                   ))}
                 </tbody>

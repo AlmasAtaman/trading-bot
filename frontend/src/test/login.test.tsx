@@ -13,7 +13,7 @@ describe("LoginPage", () => {
       </AuthProvider>
     );
 
-    expect(screen.getByText(/Meridian Paper Desk/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your Strategy, Simulated/i)).toBeInTheDocument();
     expect(screen.getByText(/Simulation only/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Use demo login/i }));

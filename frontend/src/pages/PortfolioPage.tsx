@@ -19,12 +19,10 @@ export function PortfolioPage() {
   const p = query.data;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Portfolio Positions</h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Live mark-to-simulated-market valuation derived from ledger-backed positions.
-        </p>
+        <h1>Portfolio Positions</h1>
+        <p className="mt-2 text-sm text-muted-foreground">What you hold and what it is worth at the latest sample price.</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -43,7 +41,7 @@ export function PortfolioPage() {
             <EmptyState title="No open positions" description="Place a BUY order on the Orders page to open a position." />
           ) : (
             <table className="w-full text-xs">
-              <thead className="border-b border-border text-muted-foreground uppercase text-[10px]">
+              <thead className="border-b border-border text-muted-foreground text-xs">
                 <tr>
                   <th className="px-4 py-3 text-left">Symbol</th>
                   <th className="px-4 py-3 text-right">Quantity</th>
@@ -54,7 +52,7 @@ export function PortfolioPage() {
                   <th className="px-4 py-3 text-right">Return %</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60 font-mono tabular-nums">
+              <tbody className="divide-y divide-border/60 tabular-nums">
                 {p.positions.map((pos) => (
                   <tr key={pos.id} className="hover:bg-secondary/30">
                     <td className="px-4 py-3 font-semibold text-foreground">{pos.symbol}</td>
