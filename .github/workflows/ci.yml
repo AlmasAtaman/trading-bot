@@ -112,3 +112,23 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+  docker:
+    name: Docker Compose (build + smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start all services
+        run: docker compose up --build -d
+
+      - name: Log in, fill an order and reconcile
+        run: bash scripts/docker-smoke-test.sh
+
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --tail 60 2>&1 | tee compose.log
+          echo "::error::$(grep -iE 'error|abort|fatal|cannot' compose.log | tail -n 8 | tr '\n' ' ' | cut -c1-1500)"
