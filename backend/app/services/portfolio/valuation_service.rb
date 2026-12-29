@@ -48,17 +48,11 @@ module Portfolio
       total_return = ApplicationRecord.round_money(total_value - initial_cash)
       total_return_pct = initial_cash.positive? ? ((total_return / initial_cash) * 100).round(4) : BigDecimal("0")
 
-      today_start = Time.now.utc.beginning_of_day
-      daily_realized = Fill.where(account_id: @account.id)
-                           .where("executed_at >= ?", today_start)
-                           .sum(:realized_pnl)
-      daily_fees = Fill.where(account_id: @account.id)
-                       .where("executed_at >= ?", today_start)
-                       .sum(:fee)
-      daily_pnl = ApplicationRecord.round_money(
-        ApplicationRecord.to_decimal(daily_realized) - ApplicationRecord.to_decimal(daily_fees)
-      )
-      daily_return_pct = total_value.positive? ? ((daily_pnl / total_value) * 100).round(4) : BigDecimal("0")
+      # Daily P&L is the change in portfolio value since 00:00 UTC, so it includes
+      # price moves on held shares as well as today's trades and fees.
+      opening_value = opening_portfolio_value(cash, open_positions)
+      daily_pnl = ApplicationRecord.round_money(total_value - opening_value)
+      daily_return_pct = opening_value.positive? ? ((daily_pnl / opening_value) * 100).round(4) : BigDecimal("0")
 
       exposure_ratio = total_value.positive? ? (invested_value / total_value).round(4) : BigDecimal("0")
 
@@ -180,6 +174,35 @@ module Portfolio
       end
 
       curve
+    end
+
+    private
+
+    # Rewinds today's fills to recover opening cash and holdings, valued at the last price before today.
+    def opening_portfolio_value(cash, open_positions)
+      day_start = Time.now.utc.beginning_of_day
+      holdings = Hash.new(BigDecimal("0"))
+      open_positions.each { |pos| holdings[pos.symbol] = ApplicationRecord.to_decimal(pos.quantity) }
+
+      Fill.where(account_id: @account.id).where("executed_at >= ?", day_start).each do |fill|
+        if fill.side == "BUY"
+          cash += fill.notional_value + fill.fee
+          holdings[fill.symbol] -= fill.quantity
+        else
+          cash -= fill.notional_value - fill.fee
+          holdings[fill.symbol] += fill.quantity
+        end
+      end
+
+      average_costs = open_positions.to_h { |pos| [ pos.symbol, pos.average_entry_price ] }
+      invested = holdings.sum(BigDecimal("0")) do |symbol, qty|
+        next BigDecimal("0") if qty.zero?
+
+        price = MarketDatum.latest_price_for(symbol, as_of: day_start - 1.second) ||
+                average_costs[symbol] || MarketDatum.latest_price_for(symbol)
+        qty * ApplicationRecord.to_decimal(price)
+      end
+      ApplicationRecord.round_money(cash + invested)
     end
   end
 end

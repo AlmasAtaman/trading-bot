@@ -7,7 +7,7 @@ module Api
 
       def index
         strategies = @account.strategies.order(created_at: :desc)
-        render json: { data: strategies.map { |s| serialize_strategy(s) } }
+        render json: { data: strategies.map { |s| serialize_strategy(s).merge(performance: performance_for(s)) } }
       end
 
       def show
@@ -95,31 +95,30 @@ module Api
 
       def performance
         strategy = @account.strategies.find(params[:id])
-        order_ids = strategy.orders.pluck(:id)
-        fills = Fill.where(order_id: order_ids).chronological
-        realized_pnl = fills.sum(:realized_pnl)
-        total_fees = fills.sum(:fee)
-        sell_fills = fills.where(side: "SELL")
-        wins = sell_fills.where("realized_pnl > 0").count
-        losses = sell_fills.where("realized_pnl < 0").count
-        win_rate = sell_fills.count.positive? ? ((wins.to_d / sell_fills.count) * 100).round(2) : BigDecimal("0")
-
-        render json: {
-          data: {
-            strategy_id: strategy.id,
-            signals_count: strategy.strategy_signals.count,
-            orders_count: order_ids.size,
-            fills_count: fills.count,
-            realized_pnl: ApplicationRecord.round_money(realized_pnl).to_s("F"),
-            total_fees: ApplicationRecord.round_money(total_fees).to_s("F"),
-            winning_trades: wins,
-            losing_trades: losses,
-            win_rate_pct: win_rate.to_s("F")
-          }
-        }
+        render json: { data: performance_for(strategy) }
       end
 
       private
+
+      def performance_for(strategy)
+        fills = Fill.where(order_id: strategy.orders.select(:id))
+        sells = fills.where(side: "SELL")
+        sells_count = sells.count
+        wins = sells.where("realized_pnl > 0").count
+        win_rate = sells_count.positive? ? ((wins.to_d / sells_count) * 100).round(2) : BigDecimal("0")
+
+        {
+          strategy_id: strategy.id,
+          signals_count: strategy.strategy_signals.count,
+          orders_count: strategy.orders.count,
+          fills_count: fills.count,
+          realized_pnl: ApplicationRecord.round_money(fills.sum(:realized_pnl)).to_s("F"),
+          total_fees: ApplicationRecord.round_money(fills.sum(:fee)).to_s("F"),
+          winning_trades: wins,
+          losing_trades: sells.where("realized_pnl < 0").count,
+          win_rate_pct: win_rate.to_s("F")
+        }
+      end
 
       def strategy_params
         permitted = params.permit(:name, :strategy_type, :symbol, :status, configuration: {})

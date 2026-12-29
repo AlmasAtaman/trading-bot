@@ -76,6 +76,18 @@ RSpec.describe "Trading API End-to-End Workflow", type: :request do
     expect(account.orders.count + account.backtest_runs.count).to eq(0)
   end
 
+  it "lists strategies with their trading performance" do
+    strategy = create(:strategy, account: account)
+    { "BUY" => "200", "SELL" => "210" }.each do |side, price|
+      order = create(:order, account: account, strategy: strategy, side: side, quantity: 2)
+      Orders::ExecutionService.new(order: order, market_price: BigDecimal(price), slippage_bps: 0).call
+    end
+
+    get "/api/v1/accounts/#{account.id}/strategies", headers: headers
+    performance = JSON.parse(response.body).dig("data", 0, "performance")
+    expect(performance).to include("realized_pnl" => "20.0", "winning_trades" => 1, "losing_trades" => 0, "win_rate_pct" => "100.0")
+  end
+
   it "requires authentication for protected endpoints" do
     get "/api/v1/accounts"
     expect(response).to have_http_status(:unauthorized)

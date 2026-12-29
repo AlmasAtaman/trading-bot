@@ -154,6 +154,13 @@ export interface StrategyRecord {
   signals_count: number;
   orders_count: number;
   filled_orders_count: number;
+  performance?: {
+    realized_pnl: string;
+    total_fees: string;
+    winning_trades: number;
+    losing_trades: number;
+    win_rate_pct: string;
+  };
   last_evaluated_at: string | null;
   last_signal_at: string | null;
   created_at: string;

@@ -17,7 +17,8 @@ services:
     dockerContext: ./backend
     plan: free
     healthCheckPath: /health
-    preDeployCommand: bundle exec rails db:migrate && bundle exec rails db:seed
+    # Migrates on start because pre-deploy commands need a paid plan.
+    dockerCommand: sh -c "bundle exec rails db:migrate db:seed && bundle exec puma -C config/puma.rb"
     envVars:
       - key: RAILS_ENV
         value: production
@@ -42,7 +43,8 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    plan: free
+    # Render has no free plan for background workers.
+    plan: starter
     dockerCommand: bundle exec sidekiq -C config/sidekiq.yml
     envVars:
       - key: RAILS_ENV

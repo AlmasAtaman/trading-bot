@@ -17,8 +17,14 @@ import {
   StatusPill,
   ToggleSwitch,
 } from "@/components/ui/primitives";
-import { formatCurrency, formatTimestamp } from "@/lib/utils";
+import { formatCurrency, formatTimestamp, pnlTone } from "@/lib/utils";
 import type { SignalRecord, StrategyRecord } from "@/types/api";
+
+function describeConfig({ strategy_type, configuration: c }: StrategyRecord) {
+  return strategy_type === "rsi"
+    ? `RSI ${c.period ?? 14} · ${c.oversold_threshold ?? 30}/${c.overbought_threshold ?? 70} · qty ${c.order_quantity ?? 10}`
+    : `SMA ${c.short_window ?? 10}/${c.long_window ?? 30} · qty ${c.order_quantity ?? 10}`;
+}
 
 export function StrategiesPage() {
   const { activeAccountId } = useAccount();
@@ -224,6 +230,8 @@ export function StrategiesPage() {
                     <th className="px-4 py-2.5 text-left">Name / Config</th>
                     <th className="px-4 py-2.5 text-left">Symbol</th>
                     <th className="px-4 py-2.5 text-right">Signals / Orders</th>
+                    <th className="px-4 py-2.5 text-right">Realized P&amp;L</th>
+                    <th className="px-4 py-2.5 text-right">Win Rate</th>
                     <th className="px-4 py-2.5 text-left">Enabled</th>
                     <th className="px-4 py-2.5 text-right">Action</th>
                   </tr>
@@ -234,12 +242,25 @@ export function StrategiesPage() {
                       <td className="px-4 py-3">
                         <p className="font-medium text-foreground">{s.name}</p>
                         <p className="font-mono text-[10px] text-muted-foreground mt-0.5">
-                          {s.strategy_type} · {JSON.stringify(s.configuration)}
+                          {describeConfig(s)}
                         </p>
                       </td>
                       <td className="px-4 py-3 font-mono font-semibold">{s.symbol}</td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums">
                         {s.signals_count} / {s.orders_count}
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        <span className={pnlTone(s.performance?.realized_pnl ?? "0")}>
+                          {formatCurrency(s.performance?.realized_pnl ?? "0")}
+                        </span>
+                        <p className="text-[10px] text-muted-foreground whitespace-nowrap">
+                          Fees {formatCurrency(s.performance?.total_fees ?? "0")}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3 text-right font-mono tabular-nums">
+                        {s.performance && s.performance.winning_trades + s.performance.losing_trades > 0
+                          ? `${Number(s.performance.win_rate_pct).toFixed(0)}% (${s.performance.winning_trades}W / ${s.performance.losing_trades}L)`
+                          : "—"}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">

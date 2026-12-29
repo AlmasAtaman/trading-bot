@@ -6,7 +6,7 @@ Rails.application.configure do
   config.assume_ssl = ENV.fetch("ASSUME_SSL", "false") == "true"
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info").to_sym
   config.log_tags = [ :request_id ]
-  config.logger = ActiveSupport::TaggedLogging.new($stdout)
+  config.logger = ActiveSupport::TaggedLogging.logger($stdout)
   config.active_support.report_deprecations = false
   config.active_record.dump_schema_after_migration = false
 end
