@@ -20,7 +20,7 @@ module Fills
     end
 
     def call!
-      ActiveRecord::Base.transaction do
+      ActiveRecord::Base.transaction(requires_new: true) do
         @account.lock!
         @order.lock!
 

@@ -70,7 +70,19 @@ jobs:
           bundle exec rails db:seed
 
       - name: Run RSpec test suite
-        run: bundle exec rspec
+        run: |
+          set -o pipefail
+          bundle exec rspec --format documentation 2>&1 | tee rspec_output.log
+
+      - name: Publish RSpec summary on failure
+        if: failure()
+        run: |
+          {
+            echo "### RSpec Output"
+            echo '```text'
+            tail -n 120 rspec_output.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run RuboCop lint check
         continue-on-error: true

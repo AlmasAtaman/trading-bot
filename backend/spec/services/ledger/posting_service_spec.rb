@@ -96,11 +96,15 @@ RSpec.describe Ledger::PostingService do
     expect { entry.destroy! }.to raise_error(ActiveRecord::ReadOnlyRecord)
 
     expect {
-      ActiveRecord::Base.connection.execute("UPDATE ledger_entries SET amount = 1 WHERE id = #{entry.id}")
+      ActiveRecord::Base.transaction(requires_new: true) do
+        ActiveRecord::Base.connection.execute("UPDATE ledger_entries SET amount = 1 WHERE id = #{entry.id}")
+      end
     }.to raise_error(ActiveRecord::StatementInvalid, /append-only/)
 
     expect {
-      ActiveRecord::Base.connection.execute("DELETE FROM ledger_entries WHERE id = #{entry.id}")
+      ActiveRecord::Base.transaction(requires_new: true) do
+        ActiveRecord::Base.connection.execute("DELETE FROM ledger_entries WHERE id = #{entry.id}")
+      end
     }.to raise_error(ActiveRecord::StatementInvalid, /append-only/)
   end
 

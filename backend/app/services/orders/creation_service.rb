@@ -33,7 +33,7 @@ module Orders
       rejected = false
       error_msg = nil
 
-      ActiveRecord::Base.transaction do
+      ActiveRecord::Base.transaction(requires_new: true) do
         # Lock the account row to serialize both risk-limit checks and order creation
         @account.lock!
 
