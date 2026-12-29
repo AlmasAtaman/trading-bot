@@ -49,7 +49,7 @@ CREATE TABLE public.accounts (
     CONSTRAINT chk_accounts_fee_non_negative CHECK ((default_fee_bps >= (0)::numeric)),
     CONSTRAINT chk_accounts_initial_cash_positive CHECK ((initial_cash > (0)::numeric)),
     CONSTRAINT chk_accounts_slippage_non_negative CHECK ((default_slippage_bps >= (0)::numeric)),
-    CONSTRAINT chk_accounts_status_valid CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'suspended'::character varying, 'closed'::character varying])::text[])))
+    CONSTRAINT chk_accounts_status_valid CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('suspended'::character varying)::text, ('closed'::character varying)::text])))
 );
 
 
@@ -99,7 +99,7 @@ CREATE TABLE public.audit_events (
     message character varying NOT NULL,
     payload jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT chk_audit_severity_valid CHECK (((severity)::text = ANY ((ARRAY['info'::character varying, 'warning'::character varying, 'error'::character varying, 'critical'::character varying])::text[])))
+    CONSTRAINT chk_audit_severity_valid CHECK (((severity)::text = ANY (ARRAY[('info'::character varying)::text, ('warning'::character varying)::text, ('error'::character varying)::text, ('critical'::character varying)::text])))
 );
 
 
@@ -148,7 +148,7 @@ CREATE TABLE public.backtest_runs (
     updated_at timestamp(6) without time zone NOT NULL,
     CONSTRAINT chk_backtest_capital_positive CHECK ((initial_capital > (0)::numeric)),
     CONSTRAINT chk_backtest_date_range CHECK ((end_date >= start_date)),
-    CONSTRAINT chk_backtest_status_valid CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'running'::character varying, 'completed'::character varying, 'failed'::character varying])::text[])))
+    CONSTRAINT chk_backtest_status_valid CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('running'::character varying)::text, ('completed'::character varying)::text, ('failed'::character varying)::text])))
 );
 
 
@@ -194,7 +194,7 @@ CREATE TABLE public.fills (
     CONSTRAINT chk_fills_exec_price_positive CHECK ((execution_price > (0)::numeric)),
     CONSTRAINT chk_fills_fee_non_negative CHECK ((fee >= (0)::numeric)),
     CONSTRAINT chk_fills_quantity_positive CHECK ((quantity > (0)::numeric)),
-    CONSTRAINT chk_fills_side_valid CHECK (((side)::text = ANY ((ARRAY['BUY'::character varying, 'SELL'::character varying])::text[]))),
+    CONSTRAINT chk_fills_side_valid CHECK (((side)::text = ANY (ARRAY[('BUY'::character varying)::text, ('SELL'::character varying)::text]))),
     CONSTRAINT chk_fills_slippage_non_negative CHECK ((slippage >= (0)::numeric))
 );
 
@@ -235,9 +235,9 @@ CREATE TABLE public.ledger_entries (
     description character varying DEFAULT ''::character varying NOT NULL,
     reverses_transaction_id uuid,
     created_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT chk_ledger_account_type_valid CHECK (((account_type)::text = ANY ((ARRAY['cash'::character varying, 'securities'::character varying, 'trading_fees'::character varying, 'realized_pnl'::character varying, 'equity_capital'::character varying])::text[]))),
+    CONSTRAINT chk_ledger_account_type_valid CHECK (((account_type)::text = ANY (ARRAY[('cash'::character varying)::text, ('securities'::character varying)::text, ('trading_fees'::character varying)::text, ('realized_pnl'::character varying)::text, ('equity_capital'::character varying)::text]))),
     CONSTRAINT chk_ledger_amount_positive CHECK ((amount > (0)::numeric)),
-    CONSTRAINT chk_ledger_entry_type_valid CHECK (((entry_type)::text = ANY ((ARRAY['DEBIT'::character varying, 'CREDIT'::character varying])::text[])))
+    CONSTRAINT chk_ledger_entry_type_valid CHECK (((entry_type)::text = ANY (ARRAY[('DEBIT'::character varying)::text, ('CREDIT'::character varying)::text])))
 );
 
 
@@ -328,9 +328,9 @@ CREATE TABLE public.orders (
     CONSTRAINT chk_orders_filled_qty_bounds CHECK (((filled_quantity >= (0)::numeric) AND (filled_quantity <= quantity))),
     CONSTRAINT chk_orders_limit_price_required CHECK ((((order_type)::text <> 'LIMIT'::text) OR ((limit_price IS NOT NULL) AND (limit_price > (0)::numeric)))),
     CONSTRAINT chk_orders_quantity_positive CHECK ((quantity > (0)::numeric)),
-    CONSTRAINT chk_orders_side_valid CHECK (((side)::text = ANY ((ARRAY['BUY'::character varying, 'SELL'::character varying])::text[]))),
-    CONSTRAINT chk_orders_status_valid CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'partially_filled'::character varying, 'filled'::character varying, 'cancelled'::character varying, 'rejected'::character varying])::text[]))),
-    CONSTRAINT chk_orders_type_valid CHECK (((order_type)::text = ANY ((ARRAY['MARKET'::character varying, 'LIMIT'::character varying])::text[])))
+    CONSTRAINT chk_orders_side_valid CHECK (((side)::text = ANY (ARRAY[('BUY'::character varying)::text, ('SELL'::character varying)::text]))),
+    CONSTRAINT chk_orders_status_valid CHECK (((status)::text = ANY (ARRAY[('pending'::character varying)::text, ('partially_filled'::character varying)::text, ('filled'::character varying)::text, ('cancelled'::character varying)::text, ('rejected'::character varying)::text]))),
+    CONSTRAINT chk_orders_type_valid CHECK (((order_type)::text = ANY (ARRAY[('MARKET'::character varying)::text, ('LIMIT'::character varying)::text])))
 );
 
 
@@ -407,8 +407,8 @@ CREATE TABLE public.reconciliation_reports (
     executed_at timestamp(6) without time zone NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT chk_recon_severity_valid CHECK (((severity)::text = ANY ((ARRAY['none'::character varying, 'warning'::character varying, 'critical'::character varying])::text[]))),
-    CONSTRAINT chk_recon_status_valid CHECK (((status)::text = ANY ((ARRAY['passed'::character varying, 'failed'::character varying])::text[])))
+    CONSTRAINT chk_recon_severity_valid CHECK (((severity)::text = ANY (ARRAY[('none'::character varying)::text, ('warning'::character varying)::text, ('critical'::character varying)::text]))),
+    CONSTRAINT chk_recon_status_valid CHECK (((status)::text = ANY (ARRAY[('passed'::character varying)::text, ('failed'::character varying)::text])))
 );
 
 
@@ -501,8 +501,8 @@ CREATE TABLE public.strategies (
     last_signal_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT chk_strategies_status_valid CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'paused'::character varying, 'archived'::character varying])::text[]))),
-    CONSTRAINT chk_strategies_type_valid CHECK (((strategy_type)::text = ANY ((ARRAY['moving_average_crossover'::character varying, 'rsi'::character varying])::text[])))
+    CONSTRAINT chk_strategies_status_valid CHECK (((status)::text = ANY (ARRAY[('active'::character varying)::text, ('paused'::character varying)::text, ('archived'::character varying)::text]))),
+    CONSTRAINT chk_strategies_type_valid CHECK (((strategy_type)::text = ANY (ARRAY[('moving_average_crossover'::character varying)::text, ('rsi'::character varying)::text])))
 );
 
 
@@ -543,8 +543,8 @@ CREATE TABLE public.strategy_signals (
     rejection_reason character varying,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT chk_signals_status_valid CHECK (((status)::text = ANY ((ARRAY['generated'::character varying, 'ordered'::character varying, 'rejected'::character varying, 'skipped'::character varying])::text[]))),
-    CONSTRAINT chk_signals_type_valid CHECK (((signal_type)::text = ANY ((ARRAY['BUY'::character varying, 'SELL'::character varying])::text[])))
+    CONSTRAINT chk_signals_status_valid CHECK (((status)::text = ANY (ARRAY[('generated'::character varying)::text, ('ordered'::character varying)::text, ('rejected'::character varying)::text, ('skipped'::character varying)::text]))),
+    CONSTRAINT chk_signals_type_valid CHECK (((signal_type)::text = ANY (ARRAY[('BUY'::character varying)::text, ('SELL'::character varying)::text])))
 );
 
 
