@@ -9,6 +9,7 @@ services:
     name: meridian-redis
     plan: free
     maxmemoryPolicy: noeviction
+    ipAllowList: [] # internal connections only
 
   - type: web
     name: meridian-api
