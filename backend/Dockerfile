@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM ruby:3.3.6-slim
+FROM ruby:3.3-slim
 
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
