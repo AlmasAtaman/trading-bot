@@ -1,0 +1,62 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe "Trading API End-to-End Workflow", type: :request do
+  let(:user) { create(:user) }
+  let(:other_user) { create(:user) }
+  let(:account) { create(:account, :funded, user: user, initial_cash: BigDecimal("100000.00")) }
+  let(:headers) { { "Authorization" => "Bearer #{Auth::TokenService.encode(user)}", "CONTENT_TYPE" => "application/json" } }
+
+  before do
+    create(:market_datum, symbol: "AAPL", close: BigDecimal("200.00"))
+  end
+
+  it "executes full order -> fill -> double-entry ledger -> reconciliation flow" do
+    post "/api/v1/accounts/#{account.id}/orders",
+         params: {
+           symbol: "AAPL",
+           side: "BUY",
+           order_type: "MARKET",
+           quantity: 10,
+           execute_immediately: true
+         }.to_json,
+         headers: headers.merge("Idempotency-Key" => "api-e2e-order-1")
+
+    expect(response).to have_http_status(:created)
+    body = JSON.parse(response.body)
+    expect(body.dig("data", "status")).to eq("filled")
+
+    # Replaying with same Idempotency-Key returns original order
+    post "/api/v1/accounts/#{account.id}/orders",
+         params: {
+           symbol: "AAPL",
+           side: "BUY",
+           order_type: "MARKET",
+           quantity: 10
+         }.to_json,
+         headers: headers.merge("Idempotency-Key" => "api-e2e-order-1")
+
+    expect(response).to have_http_status(:ok)
+    replay = JSON.parse(response.body)
+    expect(replay["idempotent_replay"]).to be(true)
+    expect(replay.dig("data", "id")).to eq(body.dig("data", "id"))
+
+    # Run reconciliation
+    post "/api/v1/accounts/#{account.id}/reconciliations", headers: headers
+    expect(response).to have_http_status(:created)
+    recon = JSON.parse(response.body)
+    expect(recon.dig("data", "status")).to eq("passed")
+  end
+
+  it "prevents accessing another user's trading account" do
+    other_account = create(:account, :funded, user: other_user)
+    get "/api/v1/accounts/#{other_account.id}/portfolio", headers: headers
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "requires authentication for protected endpoints" do
+    get "/api/v1/accounts"
+    expect(response).to have_http_status(:unauthorized)
+  end
+end

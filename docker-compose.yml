@@ -1,0 +1,87 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-meridian}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meridian_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-meridian_development}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-meridian} -d ${POSTGRES_DB:-meridian_development}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file:
+      - .env.example
+    environment:
+      RAILS_ENV: development
+      POSTGRES_HOST: postgres
+      DATABASE_URL: postgresql://${POSTGRES_USER:-meridian}:${POSTGRES_PASSWORD:-meridian_dev_password}@postgres:5432/${POSTGRES_DB:-meridian_development}
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-dev_secret_key_base_replace_in_production_0123456789abcdef0123456789abcdef}
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_replace_in_production_0123456789abcdef0123456789abcdef}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://localhost:8080
+    command: >
+      bash -c "rm -f tmp/pids/server.pid &&
+               bundle exec rails db:prepare &&
+               bundle exec rails db:seed &&
+               bundle exec puma -C config/puma.rb"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  sidekiq:
+    build: ./backend
+    env_file:
+      - .env.example
+    environment:
+      RAILS_ENV: development
+      POSTGRES_HOST: postgres
+      DATABASE_URL: postgresql://${POSTGRES_USER:-meridian}:${POSTGRES_PASSWORD:-meridian_dev_password}@postgres:5432/${POSTGRES_DB:-meridian_development}
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-dev_secret_key_base_replace_in_production_0123456789abcdef0123456789abcdef}
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_replace_in_production_0123456789abcdef0123456789abcdef}
+    command: bundle exec sidekiq -C config/sidekiq.yml
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: /api/v1
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  redisdata:

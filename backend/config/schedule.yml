@@ -1,0 +1,17 @@
+scheduled_strategy_runner:
+  cron: "*/5 * * * *"
+  class: "ScheduledStrategyRunnerJob"
+  queue: trading
+  description: "Evaluate all active trading strategies against latest market data"
+
+pending_limit_orders:
+  cron: "* * * * *"
+  class: "PendingLimitOrdersJob"
+  queue: trading
+  description: "Check eligible pending LIMIT orders for simulated fills"
+
+scheduled_reconciliation:
+  cron: "0 * * * *"
+  class: "ScheduledReconciliationJob"
+  queue: reconciliation
+  description: "Run hourly independent double-entry ledger reconciliation across active accounts"
