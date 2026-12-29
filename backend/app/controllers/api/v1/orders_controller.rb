@@ -26,6 +26,8 @@ module Api
 
       def create
         idempotency_key = request.headers["Idempotency-Key"].presence || params[:idempotency_key].presence
+        # Reject references to strategies the account does not own.
+        @account.strategies.find(params[:strategy_id]) if params[:strategy_id].present?
         execute_now = ActiveModel::Type::Boolean.new.cast(params.fetch(:execute_immediately, false))
 
         result = Orders::CreationService.new(
@@ -46,11 +48,11 @@ module Api
 
         status_code = if result.rejected
                         :unprocessable_entity
-                      elsif result.created
+        elsif result.created
                         :created
-                      else
+        else
                         :ok
-                      end
+        end
 
         render json: {
           data: serialize_order(result.order),
@@ -80,8 +82,7 @@ module Api
         fill_ratio = params[:fill_ratio].presence || BigDecimal("1")
         result = Orders::ExecutionService.new(
           order: order,
-          fill_ratio: fill_ratio,
-          market_price: params[:market_price]
+          fill_ratio: fill_ratio
         ).call
 
         render json: {

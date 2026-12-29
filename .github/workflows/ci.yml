@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
 
@@ -85,7 +84,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run RuboCop lint check
-        continue-on-error: true
         run: bundle exec rubocop
 
   frontend:

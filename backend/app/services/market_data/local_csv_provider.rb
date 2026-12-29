@@ -35,7 +35,7 @@ module MarketData
         close_p = parse_positive_decimal(row["close"])
         volume = parse_non_negative_decimal(row["volume"])
 
-        next if [open_p, high_p, low_p, close_p].any?(&:nil?) || volume.nil?
+        next if [ open_p, high_p, low_p, close_p ].any?(&:nil?) || volume.nil?
         next if high_p < low_p
 
         seen_timestamps.add(timestamp)

@@ -61,8 +61,12 @@ module Risk
       current_qty = current_pos ? ApplicationRecord.to_decimal(current_pos.quantity) : BigDecimal("0")
 
       if @side == "SELL"
-        if current_qty < @quantity
-          return deny("INSUFFICIENT_POSITION", "Cannot sell #{@quantity.to_s('F')} #{@symbol}: only #{current_qty.to_s('F')} held (short selling disabled)")
+        # Shares already committed to open SELL orders cannot be sold twice.
+        pending_sell_qty = @account.orders.open_orders.where(symbol: @symbol, side: "SELL").to_a
+                                   .sum(BigDecimal("0")) { |o| o.remaining_quantity }
+        sellable_qty = current_qty - pending_sell_qty
+        if sellable_qty < @quantity
+          return deny("INSUFFICIENT_POSITION", "Cannot sell #{@quantity.to_s('F')} #{@symbol}: only #{sellable_qty.to_s('F')} available (short selling disabled)")
         end
       else
         # BUY checks: cash sufficiency, max position size, max portfolio exposure
@@ -89,7 +93,7 @@ module Risk
 
         total_invested = compute_invested_value(effective_price)
         portfolio_equity = available_cash + total_invested
-        projected_exposure = portfolio_equity.positive? ? ((total_invested + order_notional) / portfolio_equity) : BigDecimal("1")
+        projected_exposure = portfolio_equity.positive? ? ((total_invested + pending_buy_reserved + order_notional) / portfolio_equity) : BigDecimal("1")
         max_exposure = ApplicationRecord.to_decimal(risk.max_portfolio_exposure)
         if projected_exposure > max_exposure
           return deny("MAX_PORTFOLIO_EXPOSURE", "Projected portfolio exposure #{(projected_exposure * 100).round(2).to_s('F')}% exceeds limit #{(max_exposure * 100).round(2).to_s('F')}%")
@@ -125,9 +129,9 @@ module Risk
       @account.positions.open_positions.sum(BigDecimal("0")) do |pos|
         px = if pos.symbol == @symbol
                symbol_ref_price
-             else
+        else
                ApplicationRecord.to_decimal(MarketDatum.latest_price_for(pos.symbol, as_of: @as_of) || pos.average_entry_price)
-             end
+        end
         ApplicationRecord.to_decimal(pos.quantity) * px
       end
     end

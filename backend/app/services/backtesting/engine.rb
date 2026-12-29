@@ -70,7 +70,7 @@ module Backtesting
               }
             end
           elsif decision.signal_type == "SELL" && position_qty.positive?
-            sell_qty = [qty, position_qty].min
+            sell_qty = [ qty, position_qty ].min
             sell_result = simulate_sell(
               qty: sell_qty,
               market_price: close_price,
@@ -126,7 +126,7 @@ module Backtesting
 
     def simulate_buy(qty:, market_price:, cash:, position_qty:, avg_cost:)
       max_qty = @risk_limits[:max_order_quantity]
-      qty = [qty, ApplicationRecord.to_decimal(max_qty)].min if max_qty
+      qty = [ qty, ApplicationRecord.to_decimal(max_qty) ].min if max_qty
       return nil if qty <= 0
 
       pricing = Orders::ExecutionService.compute_slippage_and_fee(

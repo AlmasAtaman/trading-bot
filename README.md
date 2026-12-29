@@ -81,6 +81,15 @@ bundle exec puma -C config/puma.rb
 bundle exec sidekiq -C config/sidekiq.yml
 ```
 
+### Windows, one command
+With Ruby 3.3 (RubyInstaller + DevKit), Node 22, PostgreSQL 17 and a Redis 7 compatible server (Memurai) unpacked in
+`%USERPROFILE%\.meridian-dev\memurai`, this starts everything and opens the browser. It uses its own PostgreSQL
+cluster on port 5433, separate from any installed PostgreSQL service:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-windows.ps1
+```
+Stop it with `scripts\stop-windows.ps1`.
+
 ### Frontend
 ```bash
 cd frontend

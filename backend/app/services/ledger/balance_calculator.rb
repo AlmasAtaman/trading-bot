@@ -41,14 +41,14 @@ module Ledger
     private
 
     def net_debit_normal(totals, account_type)
-      debits = ApplicationRecord.to_decimal(totals[[account_type, "DEBIT"]])
-      credits = ApplicationRecord.to_decimal(totals[[account_type, "CREDIT"]])
+      debits = ApplicationRecord.to_decimal(totals[[ account_type, "DEBIT" ]])
+      credits = ApplicationRecord.to_decimal(totals[[ account_type, "CREDIT" ]])
       debits - credits
     end
 
     def net_credit_normal(totals, account_type)
-      credits = ApplicationRecord.to_decimal(totals[[account_type, "CREDIT"]])
-      debits = ApplicationRecord.to_decimal(totals[[account_type, "DEBIT"]])
+      credits = ApplicationRecord.to_decimal(totals[[ account_type, "CREDIT" ]])
+      debits = ApplicationRecord.to_decimal(totals[[ account_type, "DEBIT" ]])
       credits - debits
     end
 

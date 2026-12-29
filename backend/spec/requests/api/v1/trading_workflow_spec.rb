@@ -55,6 +55,27 @@ RSpec.describe "Trading API End-to-End Workflow", type: :request do
     expect(response).to have_http_status(:not_found)
   end
 
+  it "ignores a client-supplied execution price" do
+    order = create(:order, account: account, symbol: "AAPL", side: "BUY", quantity: BigDecimal("1"))
+    post "/api/v1/accounts/#{account.id}/orders/#{order.id}/execute", params: { market_price: "0.01" }.to_json, headers: headers
+
+    expect(response).to have_http_status(:ok)
+    expect(order.fills.first.execution_price).to be >= BigDecimal("200")
+  end
+
+  it "rejects orders and backtests that reference another user's strategy" do
+    foreign = create(:strategy, account: create(:account, :funded, user: other_user))
+    post "/api/v1/accounts/#{account.id}/orders",
+         params: { symbol: "AAPL", side: "BUY", quantity: 1, strategy_id: foreign.id }.to_json,
+         headers: headers.merge("Idempotency-Key" => "foreign-strategy")
+    expect(response).to have_http_status(:not_found)
+
+    post "/api/v1/accounts/#{account.id}/backtests",
+         params: { symbol: "AAPL", strategy_type: "rsi", strategy_id: foreign.id }.to_json, headers: headers
+    expect(response).to have_http_status(:not_found)
+    expect(account.orders.count + account.backtest_runs.count).to eq(0)
+  end
+
   it "requires authentication for protected endpoints" do
     get "/api/v1/accounts"
     expect(response).to have_http_status(:unauthorized)

@@ -53,6 +53,7 @@ export async function apiRequest<T>(
     const errMsg =
       payload?.error?.message ||
       payload?.message ||
+      payload?.reason ||
       `Request failed with HTTP ${response.status}`;
     const errCode = payload?.error?.code || "API_ERROR";
     throw new ApiRequestError(errMsg, response.status, errCode);

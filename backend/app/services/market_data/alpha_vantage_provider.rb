@@ -39,7 +39,7 @@ module MarketData
         low_p = BigDecimal(ohlcv["3. low"].to_s)
         close_p = BigDecimal(ohlcv["4. close"].to_s)
         volume = BigDecimal(ohlcv["5. volume"].to_s)
-        next if [open_p, high_p, low_p, close_p].any? { |p| p <= 0 } || high_p < low_p
+        next if [ open_p, high_p, low_p, close_p ].any? { |p| p <= 0 } || high_p < low_p
 
         bars << {
           symbol: sym,

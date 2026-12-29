@@ -69,6 +69,35 @@ RSpec.describe Risk::ValidationService do
     expect(res.error).to match(/daily loss/i)
   end
 
+  it "counts pending buys in other symbols toward portfolio exposure" do
+    account.risk_setting.update!(max_portfolio_exposure: BigDecimal("0.10"))
+    create(:market_datum, symbol: "MSFT", close: BigDecimal("200.00"))
+    results = %w[AAPL MSFT].map do |symbol|
+      Orders::CreationService.new(
+        account: account,
+        params: { symbol: symbol, side: "BUY", order_type: "MARKET", quantity: 30, idempotency_key: "exposure-#{symbol}" },
+        enqueue_execution: false
+      ).call
+    end
+
+    expect(results.map(&:rejected)).to eq([ false, true ])
+    expect(results.last.error).to match(/exposure/i)
+  end
+
+  it "does not let pending sells commit the same shares twice" do
+    Position.create!(account: account, updated_at: Time.now.utc, symbol: "AAPL", quantity: BigDecimal("10"), average_entry_price: BigDecimal("200"))
+    results = 2.times.map do |i|
+      Orders::CreationService.new(
+        account: account,
+        params: { symbol: "AAPL", side: "SELL", order_type: "LIMIT", limit_price: "250", quantity: 8, idempotency_key: "sell-#{i}" },
+        enqueue_execution: false
+      ).call
+    end
+
+    expect(results.map(&:rejected)).to eq([ false, true ])
+    expect(results.last.error).to match(/only 2.0 available/)
+  end
+
   it "prevents concurrent submissions from bypassing max position size", :truncation do
     # Two threads each request $6,000 against a $10,000 max position size limit.
     # Row-level locking on Account guarantees only ONE can pass.

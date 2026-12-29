@@ -34,9 +34,9 @@ module Backtesting
                         max_order_quantity: risk.max_order_quantity,
                         max_position_size: risk.max_position_size
                       }
-                    else
+      else
                       {}
-                    end
+      end
 
       result = Engine.new(
         strategy_type: @run.strategy_type,

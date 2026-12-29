@@ -8,7 +8,7 @@ class User < ApplicationRecord
 
   validates :email, presence: true,
                     uniqueness: { case_sensitive: false },
-                    format: { with: URI::Mail::EMAIL_REGEXP }
+                    format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 8 }, if: -> { new_record? || !password.nil? }
   validates :full_name, length: { maximum: 120 }
 end

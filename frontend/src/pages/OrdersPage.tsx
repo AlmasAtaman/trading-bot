@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
-import { apiRequest } from "@/api/client";
+import { ApiRequestError, apiRequest } from "@/api/client";
 import { useAccount } from "@/context/AccountContext";
 import {
   AlertBox,
@@ -31,6 +31,11 @@ export function OrdersPage() {
   const [executeNow, setExecuteNow] = useState(true);
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey("ord"));
   const [feedback, setFeedback] = useState<{ tone: "gain" | "loss" | "info"; text: string } | null>(null);
+
+  // A changed ticket is a new order, so it needs its own key; an unchanged one stays replay-safe.
+  useEffect(() => {
+    setIdempotencyKey(generateIdempotencyKey("ord"));
+  }, [activeAccountId, symbol, side, orderType, quantity, limitPrice, executeNow]);
 
   const symbolsQuery = useQuery({
     queryKey: ["market-symbols"],
@@ -78,7 +83,15 @@ export function OrdersPage() {
       }
       invalidateTrading();
     },
-    onError: (err) => setFeedback({ tone: "loss", text: (err as Error).message }),
+    onError: (err) => {
+      setFeedback({ tone: "loss", text: (err as Error).message });
+      // The server answered, so the next attempt is a new order. After a network
+      // failure keep the key: the order may exist and a retry must not duplicate it.
+      if (err instanceof ApiRequestError && err.status < 500) {
+        setIdempotencyKey(generateIdempotencyKey("ord"));
+        invalidateTrading();
+      }
+    },
   });
 
   const cancelMutation = useMutation({

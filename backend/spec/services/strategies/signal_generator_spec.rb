@@ -15,7 +15,7 @@ RSpec.describe Strategies::SignalGenerator do
     )
 
     # Construct prices that dip then sharply rebound to trigger a golden cross on the final bar
-    prices = [100, 99, 98, 97, 96, 95, 96, 98, 103]
+    prices = [ 100, 99, 98, 97, 96, 95, 96, 98, 103 ]
     prices.each_with_index do |px, idx|
       create(
         :market_datum,
@@ -47,7 +47,7 @@ RSpec.describe Strategies::SignalGenerator do
       configuration: { "period" => 5, "oversold_threshold" => 30, "overbought_threshold" => 70, "order_quantity" => 5 }
     )
 
-    prices = [100, 101, 102, 103, 102, 103, 104, 103, 102, 85]
+    prices = [ 100, 101, 102, 103, 102, 103, 104, 103, 102, 85 ]
     prices.each_with_index do |px, idx|
       create(
         :market_datum,

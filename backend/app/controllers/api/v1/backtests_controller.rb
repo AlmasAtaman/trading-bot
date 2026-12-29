@@ -16,6 +16,8 @@ module Api
       end
 
       def create
+        # Reject references to strategies the account does not own.
+        @account.strategies.find(params[:strategy_id]) if params[:strategy_id].present?
         run_async = ActiveModel::Type::Boolean.new.cast(params.fetch(:async, false))
         run = @account.backtest_runs.create!(
           strategy_id: params[:strategy_id],

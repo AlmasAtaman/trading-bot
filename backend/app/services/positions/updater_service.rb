@@ -24,9 +24,9 @@ module Positions
         new_qty = ApplicationRecord.round_price(old_qty + qty)
         new_avg = if new_qty.positive?
                     ApplicationRecord.round_price(((old_qty * old_avg) + notional) / new_qty)
-                  else
+        else
                     BigDecimal("0")
-                  end
+        end
 
         position.quantity = new_qty
         position.average_entry_price = new_avg

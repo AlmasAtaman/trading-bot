@@ -36,7 +36,7 @@ module Strategies
           signal.update!(status: "skipped", rejection_reason: "No long position held to sell")
           return Result.new(evaluated: true, signal: signal, order: nil, fill: nil, message: "SELL signal skipped: no position held")
         end
-        qty = [qty, ApplicationRecord.to_decimal(held)].min
+        qty = [ qty, ApplicationRecord.to_decimal(held) ].min
       end
 
       idempotency_key = "strategy:#{@strategy.id}:signal:#{signal.id}:#{signal.signal_type}"

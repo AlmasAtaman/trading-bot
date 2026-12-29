@@ -112,7 +112,7 @@ module Portfolio
       end
 
       symbols = fills.map(&:symbol).uniq
-      start_date = [fills.first.executed_at.utc.to_date, cutoff.to_date].max
+      start_date = [ fills.first.executed_at.utc.to_date, cutoff.to_date ].max
       end_date = Time.now.utc.to_date
 
       bars_by_symbol_date = {}

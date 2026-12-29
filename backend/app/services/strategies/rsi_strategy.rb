@@ -48,7 +48,7 @@ module Strategies
     def evaluate(bars)
       return nil if bars.size < minimum_bars_required
 
-      window = bars.last([bars.size, (period * 3) + 2].min).map { |b| ApplicationRecord.to_decimal(b[:close]) }
+      window = bars.last([ bars.size, (period * 3) + 2 ].min).map { |b| ApplicationRecord.to_decimal(b[:close]) }
       curr_rsi = calculate_rsi(window)
       prev_rsi = calculate_rsi(window[0...-1])
       return nil if curr_rsi.nil? || prev_rsi.nil?

@@ -13,11 +13,30 @@ interface AccountContextValue {
   refetchAccounts: () => void;
 }
 
+const STORAGE_KEY = "meridian_active_account";
+
+function readStoredAccountId(): number | null {
+  try {
+    return Number(localStorage.getItem(STORAGE_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
 const AccountContext = createContext<AccountContextValue | null>(null);
 
 export function AccountProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(readStoredAccountId);
+
+  const selectAccount = (id: number) => {
+    setSelectedId(id);
+    try {
+      localStorage.setItem(STORAGE_KEY, String(id));
+    } catch {
+      // storage unavailable: the choice lasts until reload
+    }
+  };
 
   const query = useQuery({
     queryKey: ["accounts", user?.id],
@@ -44,7 +63,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
         accounts,
         activeAccount,
         activeAccountId: activeAccount?.id ?? null,
-        setActiveAccountId: setSelectedId,
+        setActiveAccountId: selectAccount,
         isLoading: query.isLoading,
         refetchAccounts: () => void query.refetch(),
       }}

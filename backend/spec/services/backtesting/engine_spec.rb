@@ -62,7 +62,7 @@ RSpec.describe Backtesting::Engine do
     metrics = Backtesting::MetricsCalculator.compute(
       initial_capital: BigDecimal("10000"),
       final_value: BigDecimal("11500"),
-      equity_curve: [{ equity: "10000" }, { equity: "12000" }, { equity: "9600" }, { equity: "11500" }],
+      equity_curve: [ { equity: "10000" }, { equity: "12000" }, { equity: "9600" }, { equity: "11500" } ],
       closed_trades: [
         { realized_pnl: BigDecimal("2000") },
         { realized_pnl: BigDecimal("-500") }

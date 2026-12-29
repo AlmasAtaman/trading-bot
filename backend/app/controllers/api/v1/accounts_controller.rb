@@ -29,8 +29,8 @@ module Api
             status: "active"
           )
           account.create_risk_setting!(
-            max_position_size: [initial_cash * BigDecimal("0.25"), BigDecimal("1000")].max,
-            max_daily_loss: [initial_cash * BigDecimal("0.05"), BigDecimal("500")].max
+            max_position_size: [ initial_cash * BigDecimal("0.25"), BigDecimal("1000") ].max,
+            max_daily_loss: [ initial_cash * BigDecimal("0.05"), BigDecimal("500") ].max
           )
           Ledger::InitialFundingService.new(account).call!
         end

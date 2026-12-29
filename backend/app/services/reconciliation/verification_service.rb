@@ -26,11 +26,11 @@ module Reconciliation
       status = discrepancies.empty? ? "passed" : "failed"
       severity = if discrepancies.empty?
                    "none"
-                 elsif discrepancies.any? { |d| d[:severity] == "critical" }
+      elsif discrepancies.any? { |d| d[:severity] == "critical" }
                    "critical"
-                 else
+      else
                    "warning"
-                 end
+      end
 
       report = ReconciliationReport.create!(
         account: @account,
@@ -92,8 +92,8 @@ module Reconciliation
       unbalanced_txs = []
 
       tx_ids.each do |tx_id|
-        debits = ApplicationRecord.to_decimal(tx_groups[[tx_id, "DEBIT"]])
-        credits = ApplicationRecord.to_decimal(tx_groups[[tx_id, "CREDIT"]])
+        debits = ApplicationRecord.to_decimal(tx_groups[[ tx_id, "DEBIT" ]])
+        credits = ApplicationRecord.to_decimal(tx_groups[[ tx_id, "CREDIT" ]])
         next if debits == credits
 
         unbalanced_txs << { transaction_id: tx_id, debits: debits.to_s("F"), credits: credits.to_s("F") }
